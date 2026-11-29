@@ -96,7 +96,7 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 - Everything Search Module（`PPXETP64.dll`）
 - Module Junk Parts（`PPxjunk64.dll`）
 - PPx CCX Module（`PPxccx64.dll`）
-- PPx Script Module（`PPxscr64.dll`）
+- PPx Script Module（`PPxscr64.dll`） ※Linux上のWine環境では、PPx QuickJS Script Module(`PPxqjs64.dll`)を代わりに使用してください。
 - PPx Key Module（`PPxkey64.dll`）
 - PPx Window Module（`PPxwin64.dll`）
 - PPx WS Module（`PPxws64.dll`）
