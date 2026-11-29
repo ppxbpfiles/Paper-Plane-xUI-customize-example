@@ -26,7 +26,7 @@ var fso = PPx.CreateObject("Scripting.FileSystemObject");
 
 // 引数チェック
 var rawfile = PPx.Argument(0);
-if (rawfile == "") {
+if (!rawfile) {
     PPx.Echo("引数エラー: 入力ファイルのパスを第1引数で指定してください");
     PPx.Quit(-1);
 }

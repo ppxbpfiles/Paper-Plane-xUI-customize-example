@@ -1,4 +1,5 @@
-﻿/*
+﻿//!*script
+/*
  * word_move_rename.js
  *
  * PPcの一行編集リネームダイアログ等で、数字列と非数字列の境界へカーソルをジャンプさせるスクリプト。
@@ -16,9 +17,8 @@
  *   - テキスト端（先頭・末尾）は境界に含みません。
  *   - カーソルが既に境界上にある場合、その境界をスキップして次の境界へ移動します。
  */
-//*script
 // 引数・現在状態を取得
-var dir  = PPx.Arguments.Item(0);                    // 移動方向: "right" or "left"
+var dir  = PPx.Argument(0);                          // 移動方向: "right" or "left"
 var text = PPx.Extract("%*edittext");                 // リネームボックスのテキスト全体
 var cur  = PPx.Extract("%*editprop(start)") - 0;     // 現在のカーソル位置（文字インデックス）
 
