@@ -5,7 +5,7 @@
 //   ・完全削除はしない。ごみ箱へ移動できないエントリは、そのまま残る
 //   ・処理結果を PPx に表示する
 //   ・"." と ".." は対象にしない
-//   ・Windowsパスから Unixパスへの変換は、実行する sh の中で winepath を使って行う
+//   ・Windowsパスから Unixパスへの変換は、JS側でドライブ文字を winepath.exe で解決して行う
 
 if (typeof PPx.emuole !== "undefined") PPx.emuole = 1;
 var fso = PPx.CreateObject("Scripting.FileSystemObject");
@@ -38,7 +38,7 @@ if (res !== "1") {
     PPx.Quit();
 }
 
-var tempDir = PPx.Extract("%'temp'");
+var tempDir = PPx.Extract("%'temp'").replace(/\\+$/, "");
 var listPath = tempDir + "\\ppx_del.txt"; // sh と同じ場所・同じ基本名にする
 var shPath = tempDir + "\\ppx_del.sh";
 var failPath = tempDir + "\\ppx_del_fail.txt";
@@ -48,34 +48,91 @@ var donePath = tempDir + "\\ppx_del_done.txt";
 if (fso.FileExists(donePath)) fso.DeleteFile(donePath, true);
 if (fso.FileExists(failPath)) fso.DeleteFile(failPath, true);
 
-// 対象パス一覧(Windowsパス)を UTF-8 で書き出す。BOM と CR は sh 側で除く
+function esc(s) {
+    return String(s).replace(/%/g, "%%");
+}
+
+// Windows パスを winepath.exe -u で Unix パスに変換 (同期取得)
+// %*run は stderr も混ざるため、Wine の fixme ログ等を除いて "/" 始まりの行を取得する
+function toUnixPath(winPath) {
+    var raw = PPx.Extract('%*run(-noppb -hide -nostartmsg -io:utf8 winepath.exe -u "' + esc(winPath) + '")')
+        .replace(/^\uFEFF/, "");
+    var lines = raw.split(/\r?\n/);
+    for (var i = 0; i < lines.length; i++) {
+        if (lines[i].charAt(0) === "/") return lines[i];
+    }
+    return /^[Zz]:\\/.test(winPath) ? "/" + winPath.slice(3).replace(/\\/g, "/") : "";
+}
+
+// ドライブ文字のルートだけを winepath.exe で変換してキャッシュし、残りは文字列置換で変換する
+// (ASCII のドライブ文字のみ渡すため文字化けせず、大量選択時も高速)
+var driveRootCache = {};
+function winToUnix(winPath) {
+    var m = /^([A-Za-z]):[\\\/](.*)$/.exec(winPath);
+    if (m) {
+        var drv = m[1].toLowerCase();
+        if (!(drv in driveRootCache)) {
+            driveRootCache[drv] = toUnixPath(drv + ":/").replace(/\/+$/, "");
+        }
+        var root = driveRootCache[drv];
+        if (root || drv === "z") {
+            return root + "/" + m[2].replace(/\\/g, "/");
+        }
+    }
+    return toUnixPath(winPath);
+}
+
+var unixTargets = [];
+var preFailed = [];
+var validCount = 0;
+for (var t = 0; t < targets.length; t++) {
+    var u = winToUnix(targets[t]);
+    if (u) {
+        unixTargets.push(u);
+        validCount++;
+    } else {
+        unixTargets.push("");
+        preFailed.push(targets[t] + " [Unix パスへの変換に失敗]");
+    }
+}
+
+if (validCount === 0) {
+    PPx.Echo("ごみ箱へ移動できなかったエントリ (" + preFailed.length + "):\n" + preFailed.join("\n"));
+    PPx.Quit();
+}
+
+// 対象パス一覧(Unixパス)を UTF-8 で書き出す。BOM と CR は sh 側で除く
 var st = PPx.CreateObject("ADODB.Stream");
 st.Type = 2; // adTypeText
 st.CharSet = "utf-8";
 st.Open();
-st.WriteText(targets.join("\r\n") + "\r\n");
+st.WriteText(unixTargets.join("\n") + "\n");
 st.SaveToFile(listPath, 2);
 st.Close();
 
 // 実行用シェルスクリプトを作成
 var shContent = [
     '#!/bin/sh',
+    'PATH="$PATH:/usr/local/bin:/usr/bin:/bin"; export PATH',
+    '[ -n "$HOME" ] || HOME=$(getent passwd "$(id -u)" 2>/dev/null | cut -d: -f6); export HOME',
     'LIST="${0%.sh}.txt"',
     'FAIL="${0%.sh}_fail.txt"',
     'DONE="${0%.sh}_done.txt"',
     'INPUT="${0%.sh}_input.txt"',
     'i=0',
     ': > "$FAIL"',
-    '# CR と先頭の BOM を除き、1行ずつ Unix パスに変換する',
+    '# CR と先頭の BOM を除き、1行ずつごみ箱へ移動する',
     'tr -d "\\r" < "$LIST" | LC_ALL=C sed "1s/^\\xEF\\xBB\\xBF//" > "$INPUT"',
-    'while IFS= read -r w || [ -n "$w" ]; do',
-    '  [ -n "$w" ] || continue',
+    'while IFS= read -r f || [ -n "$f" ]; do',
     '  i=$((i + 1))',
-    '  # </dev/null は winepath に一覧の残りを読ませないため',
-    '  f=$(winepath -u "$w" </dev/null)',
-    '  if [ -z "$f" ]; then printf "%s\\n" "$i" >> "$FAIL"; continue; fi',
+    '  [ -n "$f" ] || continue',
     '  # ごみ箱へ移動する。失敗しても完全削除はしない',
-    '  gio trash "$f" 2>/dev/null || trash-put "$f" 2>/dev/null || printf "%s\\n" "$i" >> "$FAIL"',
+    '  if ! err=$(gio trash "$f" 2>&1); then',
+    '    if ! (command -v trash-put >/dev/null 2>&1 && trash-put "$f" 2>/dev/null); then',
+    '      err=$(printf "%s" "$err" | tr "\\r\\n" " ")',
+    '      printf "%s\\t%s\\n" "$i" "$err" >> "$FAIL"',
+    '    fi',
+    '  fi',
     'done < "$INPUT"',
     '# 一覧の削除は、呼び出し元への完了通知を兼ねる',
     'rm -f "$LIST" "$INPUT"',
@@ -92,16 +149,16 @@ shSt.WriteText(shContent);
 shSt.SaveToFile(shPath, 2);
 shSt.Close();
 
-// sh の Unix パスを winepath で求めて実行する
-// PPx では % がマクロ文字なので、cmd に %a を渡すには %%a と書く
-// Wine の start /unix は引用符を剥がさず渡すため %%a は囲まない
-var cmd = '*run -min -wait cmd.exe /c "' +
-    'for /f "delims=" %%a in (\'winepath -u "' + shPath.replace(/%/g, '%%') + '"\') do start /unix /bin/sh %%a' +
-    '"';
+// PPb (コンソール窓) を使わずに非表示で sh を実行する
+// Wine の start /unix は引用符を剥がさず渡すため unixSh は囲まない
+var unixSh = toUnixPath(shPath);
+if (!unixSh) {
+    PPx.Echo("Unix パスの変換に失敗しました: " + shPath);
+    PPx.Quit();
+}
+PPx.Execute('*run -noppb -hide -nostartmsg start.exe /b /unix /bin/sh ' + esc(unixSh));
 
-PPx.Execute(cmd);
-
-// -wait は sh の終了を待たないので、完了通知を待つ(最大約30秒)
+// sh の完了通知を待つ(最大約30秒)
 for (var i = 0; i < 300 && !fso.FileExists(donePath); i++) {
     PPx.Sleep(100);
 }
@@ -110,7 +167,7 @@ if (!fso.FileExists(donePath)) {
     resultMessage = "ごみ箱への移動が完了したか確認できません。対象が残っている可能性があります: " + listPath;
 } else {
     fso.DeleteFile(donePath, true);
-    var failedTargets = [];
+    var failedTargets = preFailed.slice(0);
     if (fso.FileExists(failPath)) {
         var failSt = PPx.CreateObject("ADODB.Stream");
         failSt.Type = 2;
@@ -122,8 +179,14 @@ if (!fso.FileExists(donePath)) {
         fso.DeleteFile(failPath, true);
         var failed = failText.replace(/\r/g, "").split("\n");
         for (var j = 0; j < failed.length; j++) {
-            var n = parseInt(failed[j], 10);
-            if (!isNaN(n) && n >= 1 && n <= targets.length) failedTargets.push(targets[n - 1]);
+            var line = failed[j];
+            if (!line) continue;
+            var tab = line.indexOf("\t");
+            var n = parseInt(tab >= 0 ? line.slice(0, tab) : line, 10);
+            var reason = tab >= 0 ? line.slice(tab + 1) : "";
+            if (!isNaN(n) && n >= 1 && n <= targets.length) {
+                failedTargets.push(targets[n - 1] + (reason ? " [" + reason + "]" : ""));
+            }
         }
     }
     resultMessage = failedTargets.length
