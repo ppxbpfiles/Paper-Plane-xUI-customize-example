@@ -147,7 +147,7 @@
 ;<[Ctrl+Enter]Extension detection menu>;%k"^Enter"
 ;<[Ctrl+Pause]>;%k"^Pause"
 ;<[Ctrl+Esc]>;%k"^Esc"
-;<[Ctrl+Space]Mark all entries (not including directories)>;%k"^Space"
+;<[Ctrl+Space]>;%k"^Space"
 ;<[Ctrl+PageUp]>;%k"^PUp"
 ;<[Ctrl+PageDown]>;%k"^PDown"
 ;<[Ctrl+End]>;%k"^End"

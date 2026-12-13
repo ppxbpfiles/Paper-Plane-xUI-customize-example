@@ -60,6 +60,7 @@ TORO 氏作のファイラー Paper Plane xUI のカスタマイズ例です。
 - Exiftool を使った撮影日時によるファイル名一括変換（→ [Exiftool によるファイル名一括変換](#exiftool-によるファイル名一括変換)）
 - PPx 内で完結する一行メモとリマインダー（→ [一行メモとリマインダー](#一行メモとリマインダー)）
 - aux: パス機能による Web ブックマーク（auxbookmark）および IMAP メール（auximap）の仮想フォルダ連携（→ [aux: パス連携ツール](#aux-パス連携ツールauxbookmark--auximap)）
+- Wine（Linux）環境向けの自動判別・設定切替に対応（→ [Wine（Linux）環境での使い方](#winelinux環境での使い方)）
 
 ---
 
@@ -96,7 +97,7 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 - Everything Search Module（`PPXETP64.dll`）
 - Module Junk Parts（`PPxjunk64.dll`）
 - PPx CCX Module（`PPxccx64.dll`）
-- PPx Script Module（`PPxscr64.dll`） ※Linux上のWine環境では、PPx QuickJS Script Module(`PPxqjs64.dll`)を代わりに使用してください。
+- PPx Script Module（`PPxscr64.dll`）
 - PPx Key Module（`PPxkey64.dll`）
 - PPx Window Module（`PPxwin64.dll`）
 - PPx WS Module（`PPxws64.dll`）
@@ -179,13 +180,25 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 
 補助スクリプト。CFG から `%0script\...` の形で参照されるため、`script` サブフォルダに配置してください。
 
+**通常（Windows 環境 / 共通）**
+
 - `check_installed_module.js`（必要なファイルがインストールされているかチェック）
-- `get_newest_filename.js`（カレントディレクトリのファイルの中で、最後に更新されたもの、または最後にアクセスされたものの名前を返す）
+- `get_newest_filename.js`（カレントディレクトリのファイルの中で、最後に更新されたもの、または最後にアクセスされたものの名前を返す。WSH / QuickJS 両対応）
 - `ocr_vision_api.py`（Google Vision OCR を Python から使う）
 - `ocr_vision_api_batch.bat`（`ocr_vision_ocr.py` 実行用 bat ファイル）
 - `create_index.js`（Google Vision OCR で OCR 処理したファイルから `00_index.txt` を生成）
-- `word_move_rename.js`（一行編集リネームダイアログで数字列・非数字列の境界へカーソルをジャンプ）
-- `filepathlist_to_dircomplist.js`（フルパス一覧をディレクトリ部分のみの補完リストに変換。ファイル名は行頭コメントとして残し、補完候補選択時にはディレクトリパスまでが入力される。`[Ctrl+J]` の fd インタラクティブサーチや、コピー・移動一行編集の `[F8]` から利用）
+- `word_move_rename.js`（一行編集リネームダイアログで数字列・非数字列の境界へカーソルをジャンプ。WSH / QuickJS 両対応）
+- `filepathlist_to_dircomplist.js`（フルパス一覧をディレクトリ部分のみの補完リストに変換。ファイル名は行頭コメントとして残し、補完候補選択時にはディレクトリパスまでが入力される。`[Ctrl+J]` の fd インタラクティブサーチや、コピー・移動一行編集の `[F8]` から利用。WSH / QuickJS 両対応）
+- `auxbookmark_to_complist.js`（`auxbookmark.exe dump` の出力を補完リスト形式へ変換。`[Alt+B]` から利用。WSH / QuickJS 両対応）
+- `entrydelete.js`（Windows 環境でドライブごとのごみ箱有効状態を確認し、`@D` と `@\D` を使い分け）
+- `FileSwap.ps1`（古いファイルを削除して新しいファイルと置き換える GUI ツール。「ツール」メニューおよびエントリ右クリックから利用）
+- `LatestSync.ps1`（複数の同名ファイルから最新または選択したファイルへ一括上書きする GUI ツール。「ツール」メニューおよびエントリ右クリックから利用）
+
+**Wine（Linux）環境でのみ必要なスクリプト**（Windows のみで使う場合は不要）
+
+- `wine_entrydelete.js`（Wine + QuickJS 環境で `gio trash` / `trash-put` を使って Linux のごみ箱へ移動）
+- `wine_env.js`（Wine / Windows の環境切替、および Wine 環境での Linux 端末・ファイルマネージャ・PPb 起動。WSH / QuickJS 両対応）
+- `switch_script_restart.bat`（Wine / Windows 切替時に Script Module の WSH `PPXSCR64.DLL` と QuickJS `ppxqjs64.dll` を切り替えて PPx を再起動する補助バッチ）
 
 ---
 
@@ -1041,6 +1054,19 @@ PPc 上に表示される `.url` や `.eml` は、ローカルディスク上に
 
 ---
 
+### ファイル入れ替え / 最新ファイルへの一括統一（`FileSwap.ps1` / `LatestSync.ps1`）
+
+「ツール」メニュー（`M_menuCTool`）およびエントリ右クリックメニュー（`M_Ccr`）から、PowerShell 製 GUI ツールを起動できます。いずれも起動時に引数のファイルが入力欄・一覧にセットされ、画面上で確認してから実行する動作です。
+
+| メニュー項目 | コマンド | 引数の渡り方 | 動作 |
+|---|---|---|---|
+| ファイル入れ替え (FileSwap) | `*fileswap` | 現在窓のカーソル位置を「新しいファイル」欄にセットし、「古いファイル」欄は空欄（`-New %FDC`） | 古いファイルを削除し、新しいファイルをその場所へ移動して置き換える（古いファイル名を引き継ぐか、新しい名前のまま置くかを選択可） |
+| 最新ファイルへ一括統一 (LatestSync) | `*latestsync` | マークファイル全件（未マーク時はカーソル位置の1件、`%#FDC`） | 同名ファイルごとに更新日時が最新のもの（または一覧で選択した1件）を基準に他を上書き統一する |
+
+権限不足で書き換えられないファイルがある場合は、確認後に管理者権限（UAC）で再試行します。
+
+---
+
 ## マウス操作一覧
 
 ### PPc メイン窓（`MC_click`）
@@ -1053,7 +1079,7 @@ PPc 上に表示される `.url` や `.eml` は、ローカルディスク上に
 | 左クリック | 情報行 | `.` キー送出（メニュー表示） |
 | 左クリック | ライン | エクスプローラでカレントフォルダを開く |
 | 左ダブルクリック | エントリ | サブ窓では Enter 送出、メイン窓ではディレクトリ記憶（`*memdir`） |
-| 左ダブルクリック | アイコン | 左ダブルクリック（エントリ）と同じ |
+| 左ダブルクリック | アイコン | 既定のアプリで開く（`%Z`） |
 | 左ダブルクリック | 窓枠 | 窓の最大化 |
 | 左ダブルクリック | タブバー | PPx ID 入力で窓選択（補完付き一行編集） |
 | 左長押し | エントリ | PPv[Y] を起動し、ホイールで画像を順次プレビュー |
@@ -1176,6 +1202,44 @@ KC_main = {
           %K"@TAB"
 }
 ```
+
+---
+
+## Wine（Linux）環境での使い方
+
+Linux 上の Wine で PPx を動かす場合、Windows とは一部仕様や動作が異なるため、専用の切替メニューと自動判別を用意しています。
+
+### 必要なモジュール
+
+- Wine 環境では WSH（`PPXSCR64.DLL`）ではなく、**PPx QuickJS Script Module（`ppxqjs64.dll`）** を使用します。
+- PPx フォルダに `PPXSCR64.DLL` と `ppxqjs64.dll` の両方を配置しておくと、環境切替時に `script\switch_script_restart.bat` が使わない方の拡張子を `.dl_` へ変更し、PPx を再起動します。
+
+### 設定の切り替え手順
+
+1. メニュー「設定(&O)」→「Wine / Windows 環境切替(&X)」→「Wine 向け設定に切替(&W)」（`*envswitchwine`）を実行します。
+2. 確認ダイアログが表示されるので、案内に従って Script Module の切替および PPx の再起動を行います。
+3. Windows 環境へ戻す場合は、同じメニューから「Windows 向け設定に切替(&N)」（`*envswitchwin`）を実行します。
+
+### Wine 向け設定で切り替わる項目（`script\wine_env.js`）
+
+| 項目 | Windows 設定 | Wine 設定 | 補足 |
+|---|---|---|---|
+| ウィンドウ不透明度（`X_bg:Opaque`） | `85` | `100` | Wine での透過表示不具合を避けるため不透明化 |
+| 一行編集（`X_uxt`） | `0,2,2,30000`（RichEdit V4） | `0,2,0,30000`（RichEdit なし） | RichEdit による入力不具合を回避 |
+| PPb 起動（`X_term` / `XB_size`） | `conhost.exe` | Linux 側端末経由で起動 | `xfce4-terminal` / `konsole` / `gnome-terminal` / `x-terminal-emulator` / `xterm` を自動判別 |
+| アイコン表示（`XC_dset:*`） | `5,0`（内容＋オーバーレイ） | `3,0`（拡張子のみ・オーバーレイなし） | Wine 環境でアイコンが黒く潰れる現象の対策 |
+
+### Wine 環境で自動判別して切り替わる操作
+
+以下の操作は `%'windir'\system32\wineboot.exe` の存在で Wine 環境を自動判別します。
+
+- **`[D]`（エントリ削除）**: `script\wine_entrydelete.js` を呼び出し、`gio trash` または `trash-put` で Linux のごみ箱へ移動します（完全削除は行いません）。
+- **`[F9]`（ターミナル起動）**: Linux ターミナル（`bash`）または Wine `cmd.exe` を選択するメニュー（`M_term2_wine`）を開きます。
+- **メニュー「エクスプローラで開く(&O)」／アイコン左ダブルクリック（`LD_ICON`）**: Linux のファイルマネージャで現在フォルダを開きます。
+
+### Wine 環境でのキー設定の注意点
+
+- IME 処理キー（`V_HE5` 等）や Linux 側の IME 切替キーと重なる `Ctrl+Space` は誤動作や衝突の原因になるため、本設定では割り当てていません。
 
 ---
 
