@@ -10,7 +10,7 @@
 // }
 
 // 引数がなければ終了
-if (PPx.Arguments.Length < 1) {
+if (!PPx.Arguments || PPx.Arguments.length < 1) {
   PPx.Echo("引数が正しくありません");
   PPx.Quit();
 }
@@ -22,23 +22,20 @@ if (newestType !== "Modify" && newestType !== "Access") {
 }
 
 var newestFile = "";
-var newestDate = null;
+var newestTime = null;
 
 // 各エントリを走査
-for (var i = 0; i < PPx.Entry.Count; i++) {
+var count = PPx.Entry.Count;
+for (var i = 0; i < count; i++) {
   // ディレクトリ（Attributes & 16）を除外
-  if (!(PPx.Entry.Item(i).Attributes & 16)) {
-    var date = null;
-    // 指定タイプに応じて日付を取得
-    if (newestType === "Modify") {
-      date = PPx.Entry.Item(i).DateLastModified;
-    } else if (newestType === "Access") {
-      date = PPx.Entry.Item(i).DateLastAccessed;
-    }
+  var entry = PPx.Entry.Item(i);
+  if (!(entry.Attributes & 16)) {
+    var rawDate = (newestType === "Modify") ? entry.DateLastModified : entry.DateLastAccessed;
+    var time = new Date(rawDate).getTime();
     // より新しい日付なら記録
-    if (newestDate === null || date > newestDate) {
-      newestFile = PPx.Entry.Item(i).Name;
-      newestDate = date;
+    if (newestTime === null || (!isNaN(time) && time > newestTime)) {
+      newestFile = entry.Name;
+      newestTime = time;
     }
   }
 }
