@@ -17,6 +17,7 @@
 //      作業フォルダの削除は次回起動時・次回実行時の自動掃除（および Rar$EX
 //      接頭辞による WinRAR 起動時掃除）に任せる。
 //   5. 第1引数に clean を指定した場合は、古い作業フォルダの掃除のみ行う。
+//      第2引数で掃除対象とする経過時間（分）を指定できる（0 で未使用分を即削除、省略時は EXPIRE_MINUTES）。
 //
 // [使い方 / 本体 CFG（PPX.CFG）への設定方法]
 //   ※E_cr 内では書庫内ファイルが先に単体展開されて %1 が一時フォルダに変わるため、
@@ -27,8 +28,9 @@
 //       	*ifmatch "*.EXE,*.HTM*","%R" %: *ifmatch "o:e,a:d+","%1" %: %K"@ENTER" %: *stop
 //       	*ifmatch "*.EXE,*.HTM*","%R" %: *script "%0script\arcexec.js" %: *stop
 //
-//     --- KC_main:FIRSTEVENT の末尾に追記（1枚目の PPc 起動時のみ古い作業フォルダを掃除）---
-//       	*if %*ppxlist(+C) == 1 %: *script "%0script\arcexec.js",clean
+//     --- KC_main:CLOSEEVENT の末尾に追記（単体窓1つだけ／一体化窓1つだけ終了時に古い作業フォルダを掃除）---
+//       	*if %*ppxlist(+C) == 1 %: *script "%0script\arcexec.js",clean %: *stop
+//       	*ifmatch !0,0%n# %: *if %*ppxlist(+C) == %*ppxlist(+C#) %: *script "%0script\arcexec.js",clean
 //
 //     --- テスト用や任意の拡張子向けに別キーへ割り当てる場合（KC_main 内）---
 //       ^\ENTER	,*script "%0script\arcexec.js"
@@ -114,24 +116,33 @@ function fail(message) {
   PPx.Quit(-1);
 }
 
-// 第1引数（無ければ空文字）。QuickJS は length、WSH は Count で個数を持つ
-function firstArg() {
+// index 番目の引数（無ければ空文字）。QuickJS は length、WSH は Count で個数を持つ
+function getArg(index) {
   var args = PPx.Arguments;
   var n = args ? (typeof args.Count !== 'undefined' ? args.Count : args.length) : 0;
-  return n >= 1 ? String(PPx.Argument(0)) : '';
+  return n > index ? String(PPx.Argument(index)) : '';
+}
+
+// 経過時間（分）の引数解釈（無指定・非数値なら EXPIRE_MINUTES）
+function parseExpireMinutes(s) {
+  var t = trim(s);
+  if (t === '') return EXPIRE_MINUTES;
+  var v = Number(t);
+  return (!isNaN(v) && v >= 0) ? v : EXPIRE_MINUTES;
 }
 
 // ---- 掃除 -----------------------------------------------------------------
 
 // 古い Rar$EXppx.* を掃除（仮リネーム失敗＝使用中は一切触れずスキップ）
-function cleanup(tempDir) {
-  var cutoff = new Date().getTime() - EXPIRE_MINUTES * 60000;
+function cleanup(tempDir, expireMinutes) {
+  var mins = (typeof expireMinutes === 'number' && !isNaN(expireMinutes) && expireMinutes >= 0) ? expireMinutes : EXPIRE_MINUTES;
+  var cutoff = new Date().getTime() - mins * 60000;
   try {
     for (var en = PPx.Enumerator(fso.GetFolder(tempDir).SubFolders); !en.atEnd(); en.moveNext()) {
       var sf = en.item();
       if (String(sf.Name).indexOf(WORK_PREFIX) !== 0) continue;
       try {
-        if (new Date(sf.DateLastModified).getTime() < cutoff) {
+        if (mins === 0 || new Date(sf.DateLastModified).getTime() < cutoff) {
           var del = sf.Path + '.del';
           fso.MoveFolder(sf.Path, del);   // ロック中ならここで例外 → 触れずに次へ
           fso.DeleteFolder(del, true);
@@ -235,15 +246,17 @@ function launch(file) {
 function main() {
   var tempDir = PPx.Extract("%'TEMP'") || String(fso.GetSpecialFolder(2));
 
+  var expireMinutes = parseExpireMinutes(getArg(1));
+
   // clean 指定: 掃除のみ
-  if (firstArg() === 'clean') { cleanup(tempDir); return; }
+  if (getArg(0) === 'clean') { cleanup(tempDir, expireMinutes); return; }
 
   var curDir = PPx.Extract('%1'), curFile = PPx.Extract('%R');
 
   // 通常フォルダ上なら標準実行
   if (fso.FolderExists(curDir)) { PPx.Execute('%K"@Z"'); return; }
 
-  cleanup(tempDir);
+  cleanup(tempDir, expireMinutes);
 
   var loc = locateArchive(curDir);
   if (!loc) fail('書庫パスを取得できません: ' + curDir);
