@@ -21,6 +21,7 @@ if (!forceMode && PPx.Extract('%su"checkmodule"') === '0') {
 }
 
 // ファイルシステム操作用オブジェクト
+if (typeof PPx.emuole !== 'undefined') PPx.emuole = 1;
 var fs = PPx.CreateObject('Scripting.FileSystemObject');
 
 // 実行ディレクトリ取得
@@ -34,14 +35,15 @@ var modules = [
   { file: 'PPxetp64.dll', name: 'PPx Everything Search Module', path: '' },
   { file: 'PPxjunk64.dll', name: 'PPx Junk Module', path: '' },
   { file: 'PPxmes64.dll', name: 'PPx Message Module', path: '' },
-  { file: 'PPxscr64.dll', name: 'PPx Script Module', path: '' },
+  { file: 'PPxscr64.dll', name: 'PPx WSH Script Module', path: '' },
+  { file: 'PPxqjs64.dll', name: 'PPx Quickjs Script Module', path: '' },
   { file: 'PPxtext64.dll', name: 'PPx Text Module', path: '' },
   { file: 'PPxwin64.dll', name: 'PPx Window Module', path: '' },
-  { file: 'PPxws64.dll', name: 'PPx WS Module', path: '' },
   { file: 'PPxkey64.dll', name: 'PPx key Module', path: '' },
   // 正規表現・migemo 関連
   { file: 'bregonig.dll', name: 'bregonig.dll', path: '' },
   { file: 'migemo.dll', name: 'migemo.dll', path: '' },
+  { file: 'Scintilla.dll', name: 'Scintilla.dll (テキスト編集拡張)', path: '' },
   // 圧縮・展開・書庫関連 DLL/EXE
   { file: '7z.dll', name: '7-zip DLL', path: '' },
   { file: '7z.exe', name: '7-zip EXE', path: '' },
@@ -85,9 +87,8 @@ var modules = [
   { file: 'es.exe', name: 'everything cli', path: 'tools\\' },
   { file: 'exiftool.exe', name: 'exiftool', path: 'tools\\' },
   { file: 'rg.exe', name: 'ripgrep', path: 'tools\\' },
-  { file: 'fcp.exe', name: 'fastcopy cli', path: 'tools\\' },
   { file: 'ls2lf.exe', name: 'ls2lf', path: 'auxcmd\\' },
-  { file: 'fzf.exe', name: 'fzf (Interactive Search)', path: 'tools\\' }
+  { file: 'fd.exe', name: 'fd (find)', path: 'tools\\' }
 ];
 
 // 未導入モジュールのメッセージを収集
