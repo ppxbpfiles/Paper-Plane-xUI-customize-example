@@ -109,6 +109,7 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 
 - `bregonig.dll`
 - `migemo.dll`
+- `Scintilla.dll`（一行編集・PPe のテキスト編集拡張。`X_uxt` 第 3 項目 `4` で使用）
 
 **C）圧縮解凍ソフト**
 
