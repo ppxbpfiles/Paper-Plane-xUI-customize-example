@@ -60,6 +60,7 @@ TORO 氏作のファイラー Paper Plane xUI のカスタマイズ例です。
 - Exiftool を使った撮影日時によるファイル名一括変換（→ [Exiftool によるファイル名一括変換](#exiftool-によるファイル名一括変換)）
 - PPx 内で完結する一行メモとリマインダー（→ [一行メモとリマインダー](#一行メモとリマインダー)）
 - aux: パス機能による Web ブックマーク（auxbookmark）および IMAP メール（auximap）の仮想フォルダ連携（→ [aux: パス連携ツール](#aux-パス連携ツールauxbookmark--auximap)）
+- 書庫内の EXE / HTML を一時フォルダへ全展開して起動する WinRAR 風の書庫内実行（→ [書庫内ファイルの全展開実行](#書庫内ファイルの全展開実行arcexecjs)）
 - Wine（Linux）環境向けの自動判別・設定切替に対応（→ [Wine（Linux）環境での使い方](#winelinux環境での使い方)）
 
 ---
@@ -150,7 +151,7 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 **F）コマンドラインツール**
 
 - `xdoc2txt.exe`（フォルダ：`tools`）
-  [V]キーで `%ME_pager` の設定に従ってバイナリドキュメントファイルに含まれるテキストを `PPv[A]` で閲覧できます。
+  PPv のファイル種別オプション（`XV_opts`）に従って、バイナリドキュメントファイルに含まれるテキストを PPv で閲覧できます。
 - `zoxide.exe`（フォルダ:`tools`）
 - `es.exe`（フォルダ:`tools`）
 - `exiftool.exe`（フォルダ:`tools`）
@@ -182,23 +183,28 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 
 **通常（Windows 環境 / 共通）**
 
-- `check_installed_module.js`（必要なファイルがインストールされているかチェック）
-- `get_newest_filename.js`（カレントディレクトリのファイルの中で、最後に更新されたもの、または最後にアクセスされたものの名前を返す。WSH / QuickJS 両対応）
-- `ocr_vision_api.py`（Google Vision OCR を Python から使う）
-- `ocr_vision_api_batch.bat`（`ocr_vision_ocr.py` 実行用 bat ファイル）
-- `create_index.js`（Google Vision OCR で OCR 処理したファイルから `00_index.txt` を生成）
-- `word_move_rename.js`（一行編集リネームダイアログで数字列・非数字列の境界へカーソルをジャンプ。WSH / QuickJS 両対応）
-- `filepathlist_to_dircomplist.js`（フルパス一覧をディレクトリ部分のみの補完リストに変換。ファイル名は行頭コメントとして残し、補完候補選択時にはディレクトリパスまでが入力される。`[Ctrl+J]` の fd インタラクティブサーチや、コピー・移動一行編集の `[F8]` から利用。WSH / QuickJS 両対応）
-- `auxbookmark_to_complist.js`（`auxbookmark.exe dump` の出力を補完リスト形式へ変換。`[Alt+B]` から利用。WSH / QuickJS 両対応）
-- `entrydelete.js`（Windows 環境でドライブごとのごみ箱有効状態を確認し、`@D` と `@\D` を使い分け）
-- `FileSwap.ps1`（古いファイルを削除して新しいファイルと置き換える GUI ツール。「ツール」メニューおよびエントリ右クリックから利用）
-- `LatestSync.ps1`（複数の同名ファイルから最新または選択したファイルへ一括上書きする GUI ツール。「ツール」メニューおよびエントリ右クリックから利用）
+| ファイル名 | 機能 | 使い方 |
+|---|---|---|
+| `check_installed_module.js` | 必要なモジュール・DLL・Susie プラグイン・外部ツールの配置状況を確認 | メニュー「設定(&O)」→「必要モジュールのチェック(&M)」 |
+| `get_newest_filename.js` | カレント内で最終更新または最終アクセスが最新のファイル名を取得（WSH / QuickJS 両対応） | `[8]`（最新更新へジャンプ＋1 日以内更新をハイライト）／`[9]`（最新アクセスへジャンプ） |
+| `ocr_vision_api.py` | Google Cloud Vision OCR を Python から実行 | `ocr_vision_api_batch.bat` から呼び出し |
+| `ocr_vision_api_batch.bat` | `ocr_vision_api.py` を使ってマーク画像を OCR 処理し、同名 `.txt` を出力 | 「ツール」メニュー →「OCR処理」から実行 |
+| `create_index.js` | OCR で出力された同名 `.txt` の中身をコメントとして `00_index.txt` を生成 | 「ツール」メニュー →「OCR処理」から実行 |
+| `word_move_rename.js` | 一行編集上で数字列・非数字列の境界へカーソル移動（WSH / QuickJS 両対応） | 一行編集で `[Ctrl+Alt+→]` / `[Ctrl+Alt+←]` |
+| `filepathlist_to_dircomplist.js` | フルパス一覧をファイル名コメント付きのディレクトリ補完リストへ変換（WSH / QuickJS 両対応） | `[Ctrl+J]`（fd 検索）、コピー・移動一行編集の `[F8]` |
+| `auxbookmark_to_complist.js` | `auxbookmark.exe dump` の出力を補完リスト形式へ変換（WSH / QuickJS 両対応） | `[Alt+B]` でブックマーク一覧を検索してブラウザで開く |
+| `entrydelete.js` | ドライブごとのごみ箱有効状態を確認し、`@D`（ごみ箱）と `@\D`（直接削除）を使い分け | Windows 環境で `[D]` |
+| `FileSwap.ps1` | 古いファイルを削除して新しいファイルと置き換える PowerShell 製 GUI ツール | 「ツール」メニュー／エントリ右クリック →「ファイル入れ替え (FileSwap)」 |
+| `LatestSync.ps1` | 複数の同名ファイルから最新または選択したファイルへ一括上書きする PowerShell 製 GUI ツール | 「ツール」メニュー／エントリ右クリック →「最新ファイルへ一括統一 (LatestSync)」 |
+| `arcexec.js` | 書庫内の `.exe` / `.htm` / `.html` を `%TEMP%\Rar$EXppx.*` へ全展開して起動する WinRAR 風の書庫内実行（WSH / QuickJS 両対応） | 書庫内の対象ファイルで `[Enter]`（1 枚目起動時に 60 分経過した未使用フォルダを自動掃除） |
 
 **Wine（Linux）環境でのみ必要なスクリプト**（Windows のみで使う場合は不要）
 
-- `wine_entrydelete.js`（Wine + QuickJS 環境で `gio trash` / `trash-put` を使って Linux のごみ箱へ移動）
-- `wine_env.js`（Wine / Windows の環境切替、および Wine 環境での Linux 端末・ファイルマネージャ・PPb 起動。WSH / QuickJS 両対応）
-- `switch_script_restart.bat`（Wine / Windows 切替時に Script Module の WSH `PPXSCR64.DLL` と QuickJS `ppxqjs64.dll` を切り替えて PPx を再起動する補助バッチ）
+| ファイル名 | 機能 | 使い方 |
+|---|---|---|
+| `wine_entrydelete.js` | `gio trash` / `trash-put` で Linux のごみ箱へ移動（QuickJS） | Wine 環境で `[D]` |
+| `wine_env.js` | Wine / Windows 設定切替、Linux 端末・ファイルマネージャ・PPb 起動（WSH / QuickJS 両対応） | 「設定(&O)」→「Wine / Windows 環境切替(&X)」、Wine 環境で `[F9]`・エクスプローラで開く |
+| `switch_script_restart.bat` | WSH（`PPXSCR64.DLL`）と QuickJS（`ppxqjs64.dll`）を切り替えて PPx を再起動 | Wine / Windows 環境切替時に自動実行 |
 
 ---
 
@@ -206,6 +212,7 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 
 1.  `PPx_kuro_unicode_x64.CFG` の内容をカスタマイザ（`PPCUSTW.exe`）で読み込みます。
 2.  PPcを一度終了してから再起動してください。
+3.  必要に応じて、メニュー「設定(&O)」→「必要モジュールのチェック(&M)」から、必要な DLL・Susie プラグイン・外部ツールの配置状況を確認できます。
 
 ---
 
@@ -358,6 +365,7 @@ PDF のサムネイル表示には `axpdf.sph`（pdfium ベース）を直接使
 - タブ付きウィンドウ起動時のエントリ表示設定
 - タブ付きウィンドウ起動時、記憶したディレクトリがあれば自動でジャンプ
 - `zoxide.exe` が存在する場合、zoxide の `db.zo` を `l_dirZoxide.txt` に自動変換
+- 1 枚目の PPc 起動時、Script Module があれば `arcexec.js` で 60 分以上経過した未使用の一時フォルダ（`%TEMP%\Rar$EXppx.*`）を自動掃除
 - `PPc[W]` 起動時、コメント表示用のビュー設定
 
 **`KC_main` の `ACTIVEEVENT` では、以下の処理を行います。**
@@ -753,6 +761,14 @@ WinRAR がインストールされている場合は、他形式の書庫を RAR
 
 大容量ファイルを指定サイズ（3MB単位など）で分割できます。結合用のバッチファイル（`.bat`）が自動生成されるため、単体で結合復元が可能です。また、`[&]` キーで分割されたファイルを一つにまとめることもできます。
 
+#### 書庫内ファイルの全展開実行（`arcexec.js`）
+
+書庫内（サブフォルダ含む）にある `.exe` / `.htm` / `.html` ファイルを `[Enter]` で開くと、WinRAR 風の挙動として、書庫全体を一時フォルダ（`%TEMP%\Rar$EXppx.<時刻>_<乱数>`）へフォルダ構造ごと展開したうえで対象ファイルを起動します。関連する DLL や画像・CSS などを同梱した実行ファイルや HTML も、書庫内からそのまま開けます。
+
+- **動作条件**: Script Module（`PPXSCR64.DLL` または `ppxqjs64.dll`）が導入されている場合のみ動作します（`_Command:hasscript` で判定）。どちらも無い環境や通常フォルダ上では、通常の `[Enter]` 動作になります。
+- **展開方法**: `%0\7z.exe` がある場合は `7z.exe` を優先使用します（パスワード付き書庫の場合はパスワード入力欄を表示して再展開）。`7z.exe` が無い場合は `E_arctype` の書庫種別判別（未該当時は拡張子）に応じて、PPx フォルダ内にある対応アーカイバ DLL（`%u/...`）で展開します。
+- **一時フォルダの掃除**: 実行終了直後には削除せず、最終更新から 60 分以上経過した未使用（ロックされていない）フォルダを、次回の実行時および 1 枚目の PPc 起動時（`FIRSTEVENT`）に自動削除します。フォルダ名の接頭辞を `Rar$EX` に合わせているため、WinRAR 起動時の掃除対象にもなります。
+
 ---
 
 ### ファイルの複製・リンク・フィルタ付き複製
@@ -801,9 +817,9 @@ WinRAR がインストールされている場合は、他形式の書庫を RAR
 | 複数起動 | 可（ファイルごとに別窓） | 不可（常に再利用） |
 | 初期位置 | 独立して起動 | PPc に重ねて起動（後で移動可） |
 | ホイール操作 | 通常 | 前 / 次ファイルに切り替え |
-| バイナリ変換 | xdoc2txt・exiftool 等でテキスト変換して表示 | 通常表示 |
+| バイナリ変換 | `XV_opts` により自動変換（xdoc2txt・exiftool・mediainfoCLI・7z 等） | 同上（`XV_opts` に従う） |
 
-`[V]` は EXE・DLL・DOC・DOCX など各種バイナリファイルを xdoc2txt 等でテキストに変換して PPv に渡す拡張子判別（`E_pager`）が設定されています。
+DOC・DOCX・PDF・EXE・DLL・動画／音声・書庫などの変換表示は PPv のファイル種別オプション（`XV_opts`）に設定されており、`[V]`・`[Y]`・チッププレビュー（`PPv[Z]`）のいずれでも共通して適用されます。
 
 ---
 
@@ -839,14 +855,14 @@ PPv 表示中に `[Ctrl+↑]` / `[Ctrl+↓]` / `[Ctrl+←]` / `[Ctrl+→]` を�
 
 | 対象 | 動作 |
 |---|---|
-| テキスト・TXT | `PPv[Z]` で内容を表示 |
-| ODT・JTD 等 | `PPv[Z]` で表示（書庫・一太郎文書などのテキスト抽出表示） |
-| DOC・DOCX・XLS・XLSX・PPT・PPTX（Office 系）・RTF・PDF 等 | `*appview`（IPreviewHandler による表示） |
-| MP3・MP4・MPG・ASF・AVI・WAV・RIFF など動画・音声 | `*wmp`（Windows Media Player）で再生 |
-| ZIP・7Z・LZH・RAR・CAB・TAR・ZST など書庫 | 書庫内の txt / htm / html / md を抽出して `PPv[Z]` に表示 |
+| ODT・JTD・RTF 等 | `PPv[Z]` で表示（`XV_opts` によりテキスト抽出） |
+| DOC・DOCX・XLS・XLSX・PPT・PPTX（Office 系）・PDF 等 | `*appview`（IPreviewHandler による表示） |
+| HTML・SWF | `*IE` で表示 |
+| MP3・MP4・MPG・ASF・AVI・WAV・RIFF・MKV・WEBM・FLAC・OGGV・MOV・WMV など動画・音声 | `*wmp`（Windows Media Player）で再生 |
+| ZIP・7Z・LZH・RAR・CAB・TAR・GZIP・BZIP2・XZ・LZMA・ZSTD・ISO（`:CD`）など書庫 | 書庫内の txt / htm / html / md 等を抽出して `PPv[Z]` に表示（`XV_opts` 連携） |
 | ディレクトリ | `dir /b` でファイル一覧を表示 |
-| EXE・DLL | チップを閉じる（表示しない） |
-| その他 | `*appview` |
+| EXE・DLL・SYS・OCX・MSI | チップを閉じる（表示しない） |
+| その他（テキスト・画像等を含む） | `*appview`（プレビューハンドラ非対応のファイルは `PPv[Z]` で表示） |
 
 ---
 
@@ -1038,6 +1054,7 @@ PPc 上に表示される `.url` や `.eml` は、ローカルディスク上に
   - `Enter` で既定ブラウザを起動して該当 Web ページを開く。
   - PPc の 2 画面操作（`M` / `C`）で同一ブラウザ内およびブラウザ間をまたいだブックマークの移動・複写が可能。
   - 閲覧履歴フォルダ内のアイテムを `C`（複写）することでブックマークフォルダへ直接登録。
+  - `[Alt+B]` でブックマーク一覧を補完リスト付きの一行編集から検索し、選択した URL をブラウザで開く（`script\auxbookmark_to_complist.js` 使用）。
   - コマンドラインから URL の並行リンク切れチェック（`check`）や Netscape Bookmark HTML 形式への書き出し（`export`）が可能。
 
 #### ② auximap（IMAP メール連携）
