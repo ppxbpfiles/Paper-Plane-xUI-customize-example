@@ -60,6 +60,7 @@ TORO 氏作のファイラー Paper Plane xUI のカスタマイズ例です。
 - Exiftool を使った撮影日時によるファイル名一括変換（→ [Exiftool によるファイル名一括変換](#exiftool-によるファイル名一括変換)）
 - PPx 内で完結する一行メモとリマインダー（→ [一行メモとリマインダー](#一行メモとリマインダー)）
 - aux: パス機能による Web ブックマーク（auxbookmark）および IMAP メール（auximap）の仮想フォルダ連携（→ [aux: パス連携ツール](#aux-パス連携ツールauxbookmark--auximap)）
+- `ifcover.sph` による PDF・電子書籍・CAD・Office・書庫の表紙／サムネイルプレビュー（→ [Susie プラグインの設定](#d-susie-プラグインの設定)）
 - 書庫内の EXE / HTML を一時フォルダへ全展開して起動する WinRAR 風の書庫内実行（→ [書庫内ファイルの全展開実行](#書庫内ファイルの全展開実行arcexecjs)）
 - Wine（Linux）環境向けの自動判別・設定切替に対応（→ [Wine（Linux）環境での使い方](#winelinux環境での使い方)）
 
@@ -67,11 +68,13 @@ TORO 氏作のファイラー Paper Plane xUI のカスタマイズ例です。
 
 ## ファイル構成
 
-- PPx_kuro_unicode_x64.CFG（カスタマイズファイル本体）
-- color-xxxx.CFG（色設定ファイル（着せ替え用））
-- font_example_XXX.cfg (フォント設定例)
-- keyhelp.txt（[F1]キーで表示されるキー操作一覧）
-- key 検討用\ppxkey.xlsx（キー操作検討・エイリアス登録している実行ファイル詳細）
+- `PPx_kuro_unicode_x64.CFG`（カスタマイズファイル本体）
+- `ifextend.CFG`（`ifextend.sph` 用設定ファイル）
+- `color-xxxx.CFG`（色設定ファイル（着せ替え用））
+- `font_example_XXX.CFG`（フォント設定例）
+- `keyhelp.txt`（[F1] キーで表示されるキー操作一覧）
+- `ppcw_portable.bat`（ポータブル環境向け起動用バッチ）
+- `key検討用\ppxkey.xlsx`（キー操作検討・エイリアス登録している実行ファイル詳細）
 
 ---
 
@@ -99,6 +102,7 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 - Module Junk Parts（`PPxjunk64.dll`）
 - PPx CCX Module（`PPxccx64.dll`）
 - PPx Script Module（`PPxscr64.dll`）
+- PPx QuickJS Script Module（`ppxqjs64.dll`）※`PPxscr64.dll` との切替や Wine 環境で使用
 - PPx Key Module（`PPxkey64.dll`）
 - PPx Window Module（`PPxwin64.dll`）
 - PPx WS Module（`PPxws64.dll`）
@@ -128,31 +132,37 @@ PPx のインストールフォルダに、実行ファイルと関連ファイ�
 
 **D）64bit Susie プラグイン**
 
+- `ifcover.sph`（入手先：[GitHub: ppxbpfiles/ifcover](https://github.com/ppxbpfiles/ifcover)）—— PDF・電子書籍・CAD・Office・書庫の表紙／サムネイル表示
+- `pdfium.dll`（`ifcover.sph` で PDF を表示する場合に必要）
+- `ifextend.sph`（`ifextend.CFG`＋ImageMagick による SVG / SVGZ・デジタルカメラ RAW・各種画像形式の表示）
 - `iftwic.sph`
 - `ifjpegt.sph`
 - `iftpsd.sph`
 - `ifttf.sph`
-- `ifextend.sph`
 - `ifheif.sph`
 - `axtpsd.sph`
 - `axttc.sph`
 - `ifgif.sph`
 - `iftgdip.sph`
 - `iftwebp.sph`
-- `axpdf.sph`/`pdfium.dll`
-- `runsph.exe` (PDF のサムネイル表示で必要)
+- `axpdf.sph`（PDF 内部ページの手動展開用。`ifcover.sph` を使わない旧方式の PDF サムネイル表示時は `runsph.exe` も必要）
 
-**E）32bit Susie プラグイン（フォルダ：`SPI`）**
+**E）32bit Susie プラグイン（フォルダ：`SPI`、旧方式・予備用）**
 
-- `ifcrw_t.spi`（CANON CRW）
-- `ifdxfft.spi`（DXF）
-- `ifdwg.spi`（DWG）
-- `runspi.exe`
+`ifcover.sph` と ImageMagick を使う現行構成では不要です。旧方式や予備として使う場合のみ配置します。
+
+- `runspi.exe`（32bit プラグイン実行ランナー）
+- `ifdxfft.spi`（DXF、`ifcover.sph` を使わない旧方式用）
+- `ifdwg.spi`（DWG、`ifcover.sph` を使わない旧方式用）
+- `EpubCover.spi`（EPUB、`ifcover.sph` を使わない旧方式用）
+- `ifcrw_t.spi`（CANON CR2、`ifextend.CFG` では ImageMagick RAW に統合してコメントアウト済み）
 
 **F）コマンドラインツール**
 
 - `xdoc2txt.exe`（フォルダ：`tools`）
   PPv のファイル種別オプション（`XV_opts`）に従って、バイナリドキュメントファイルに含まれるテキストを PPv で閲覧できます。
+- `magick.exe`（フォルダ：`tools`）—— ImageMagick。`ifextend.sph` の SVG / カメラ RAW / 各種画像表示や、メニューの画像連結・形式変換で使用
+- `ffmpeg.exe`（フォルダ：`tools`）—— メニューの動画・音声変換（および `ifextend.CFG` の動画サムネイル設定を有効にした場合）で使用
 - `zoxide.exe`（フォルダ:`tools`）
 - `es.exe`（フォルダ:`tools`）
 - `exiftool.exe`（フォルダ:`tools`）
@@ -325,26 +335,82 @@ Everything Search Module の検索結果をリストアップしない代わり�
 
 **D）Susie プラグインの設定**
 
-**PDF のサムネイルプレビュー**
+**① `ifcover.sph` による PDF・電子書籍・CAD・Office・書庫のサムネイルプレビュー**
 
-PDF のサムネイル表示には `axpdf.sph`（pdfium ベース）を直接使わず、`ifextend.sph` + `runsph.exe` 経由で `axpdf.sph` を呼び出す方式を採用しています。Acrobat がインストールされていない環境でも PDF のサムネイルを表示できます。
+- **入手先**: [GitHub: ppxbpfiles/ifcover](https://github.com/ppxbpfiles/ifcover)
 
-設定済みの内容は `ifextend.CFG` の先頭ブロックに記載されています。
+PDF・電子書籍・CAD 図面・Office 文書・各種書庫の表紙やサムネイル表示には、64bit 版 Susie 画像プラグイン **`ifcover.sph`** を使用します。読み込み・展開・画像変換はすべてメモリ上で完結し、一時ファイルを作成しません。パスワード付き PDF や暗号化書庫ではダイアログを出さずにスキップします。
 
-```
-*.pdf
-&>ppbw.exe -c %Osd "%0runsph.exe" "%0axpdf.sph" "%src%" -e %'temp' "%*name(XN,"%src%")000.bmp" %:ren "%'temp'%\%*name(XN,"%src%")000.bmp" %*name(C,"%dst%")
-```
+| 種別 | 拡張子 | 取得する画像 |
+|---|---|---|
+| PDF | `.pdf` | 1 ページ目（要 `pdfium.dll`） |
+| EPUB | `.epub` | 表紙画像（要 `7z.dll`） |
+| Kindle 形式 | `.azw3` / `.mobi` / `.azw` / `.prc` | 表紙画像（外部 DLL 不要） |
+| FictionBook 2 | `.fb2` | 表紙画像（外部 DLL 不要） |
+| AutoCAD 図面 | `.dwg` / `.dxf` | DWG: 埋め込み画像、DXF: 埋め込みサムネイルまたは主要 2D 図形の簡易線画（外部 DLL 不要） |
+| Office 文書 | `.docx` / `.xlsx` / `.pptx` / `.odt` / `.ods` / `.odp` | 埋め込みサムネイルのみ（要 `7z.dll`） |
+| 書庫 | `.zip` / `.cbz` / `.rar` / `.cbr` / `.7z` / `.cb7` / `.cbt` / `.tar` / `.lzh` / `.lha` | 表紙優先または先頭画像（要 `7z.dll`、RAR 高速展開は `UnRAR64.dll`） |
 
 必要なファイルと設定：
 
-1. `axpdf.sph` と `pdfium.dll` を PPx インストールフォルダに配置します。
-2. `runsph.exe` を PPx インストールフォルダに配置します。
-3. `ifextend.sph` と `ifextend.CFG` を PPx インストールフォルダに配置します。
-4. PPx のカスタマイザで `ifextend.sph` を「使用する」に設定します。
-5. `axpdf.sph` は「使用する」の**チェックを外してください**（ファイル自体は必要です）。
+1. [GitHub: ppxbpfiles/ifcover](https://github.com/ppxbpfiles/ifcover) から `ifcover.sph` を入手し、PPx インストールフォルダに配置します。
+2. PDF を表示する場合は 64bit 版 `pdfium.dll` を PPx インストールフォルダに配置します（EPUB・書庫は既配置の `7z.dll`、RAR の先頭画像高速展開は `UnRAR64.dll` を使用します。AZW3 / MOBI / FB2 / DWG / DXF は外部 DLL 不要です）。
+3. `PPx_kuro_unicode_x64.CFG` の `P_susie` には、`ifcover.sph` が `B001`（使用する・自動判別 ON）かつ上記対応拡張子指定済みで登録されています。
+4. 並び順・最大解像度・形式バッジ表示などの調整は、カスタマイザのプラグイン設定画面または同フォルダの `ifcover.ini` で変更できます。
 
-> **補足：** `ifextend.CFG` を変更した場合は、カスタマイザで `ifextend.sph` を一度「使用しない」→「使用する」と切り替えてプラグインを再読み込みしてください。
+**② `ifextend.sph`＋`ifextend.CFG` による SVG・カメラ RAW・その他画像形式の表示**
+
+`ifcover.sph` や個別 Susie プラグインで扱わない画像形式は、`ifextend.sph` と添付の `ifextend.CFG` から ImageMagick（`tools\magick.exe`）経由で変換表示します。
+
+| 対象 | 主な拡張子 | 処理内容 |
+|---|---|---|
+| SVG | `.svg` / `.svgz` | ImageMagick で白背景合成＋24bit BMP 出力 |
+| デジタルカメラ RAW | `.arw` / `.cr2` / `.cr3` / `.dng` / `.nef` / `.orf` / `.raf` / `.rw2` 等 | ImageMagick 内蔵 LibRaw（カメラホワイトバランス＋自動回転） |
+| その他画像形式 | `.dcm` / `.dds` / `.eps` / `.hdr` / `.pcx` / `.psb` / `.tga` 等 | ImageMagick（マルチページ形式は先頭ページのみ） |
+
+- `PPx_kuro_unicode_x64.CFG` の `P_susie` では、`ifextend.sph` を `B001`（自動判別 ON）とした上で、`ifcover.sph` 担当の `.PDF` / `.DXF` / `.DWG` / `.EPUB` および `ifheif.sph` が優先される `.HEIC` / `.AVIF` を拡張子指定から除外しています。そのため、`ifextend.CFG` 内に旧方式ブロックを残したまま併用できます。
+- `axpdf.sph` は、PDF の各ページを手動で内部展開（`Ctrl+Enter` →「移動形式」／`\[U]` 等）したいときだけ使えるよう、`P_susie` に `B110,*.PDF`（`00AM` 有効・自動判別 OFF）として登録しています。
+- `P_susie` や `ifextend.CFG` の変更後は、PPx を再起動するか「Tool → 仮想ディレクトリ/VFS」の再読み込みで反映されます。
+
+<details>
+<summary>旧方式：<code>ifcover.sph</code> を使わない場合（<code>ifextend.sph</code> + <code>axpdf.sph</code> / <code>ifdxfft.spi</code> / <code>ifdwg.spi</code> / <code>EpubCover.spi</code>）</summary>
+
+`ifcover.sph` を使わずに PDF・DXF・DWG・EPUB のサムネイルを表示する旧方式です。添付の `ifextend.CFG` にそのまま記載されているため、利用する場合は `P_susie` の `ifextend.sph` の対応拡張子へ `.PDF` / `.DXF` / `.DWG` / `.EPUB` を追加して使用します。
+
+**PDF（`axpdf.sph` + `runsph.exe` 経由）**
+
+`ifextend.CFG` の設定：
+
+```
+*.pdf
+&>ppbw.exe -c %Osd if exist "%'temp'%\axpdf\temp.pdf" del /f /q "%'temp'%\axpdf\temp.pdf" %:%Osd "%0runsph.exe" "%0axpdf.sph" "%src%" -e "%'temp'" "%*name(XN,"%src%")000.bmp" %:%Osd if exist "%'temp'%\axpdf\temp.pdf" del /f /q "%'temp'%\axpdf\temp.pdf" %:ren "%'temp'%\%*name(XN,"%src%")000.bmp" "%*name(C,"%dst%")"
+```
+
+1. `axpdf.sph`・`pdfium.dll`・`runsph.exe`・`ifextend.sph`・`ifextend.CFG` を PPx インストールフォルダに配置します。
+2. PPx のカスタマイザで `ifextend.sph` を「使用する」・自動判別 ON にし、対応拡張子に `.PDF` を追加します。
+3. `axpdf.sph` は「使用する」の**チェックを外したまま**にします（ファイル自体は必要です）。
+
+**DXF / DWG / EPUB（32bit `ifdxfft.spi` / `ifdwg.spi` / `EpubCover.spi` + `runspi.exe` 経由）**
+
+`SPI` フォルダに `runspi.exe` と各 `.spi` を配置し、`P_susie` の `ifextend.sph` の対応拡張子へ `.DXF` / `.DWG` / `.EPUB` を追加します（`ifextend.CFG` には以下が記載済み）。
+
+```
+:AutoCAD Drawing Interchange(DXF)
+*.DXF
+&>ppbw.exe -c %Od "%0spi\runspi.exe" "%0spi\ifdxfft.spi" "%src%" -b "%dst%"
+
+:AutoCAD Drawing(DWG)
+*.DWG
+&>ppbw.exe -c %Od "%0spi\runspi.exe" "%0spi\ifdwg.spi" "%src%" -b "%dst%"
+
+:EPUB Cover
+*.EPUB
+&>ppbw.exe -c %Od "%0spi\runspi.exe" "%0spi\EpubCover.spi" "%src%" -b "%dst%"
+```
+
+> **補足：** `ifextend.CFG` を変更した場合は、カスタマイザで `ifextend.sph` を一度「使用しない」→「使用する」と切り替えるか、PPx を再起動して再読み込みしてください。
+
+</details>
 
 **E）`PPXUMASK.TXT`・`PPXUPATH.TXT` の配置**
 
@@ -650,7 +716,11 @@ entry（カレントディレクトリ内のディレクトリ） → ^hist:d（
 - 紫陽花（`color-ajisai.cfg`）
 - 画面配色デフォルト（PPx 標準の配色に戻す。`*ppcust -7` によるリセット）
 
-各テーマは `color-xxxx.CFG` ファイルとして提供されており、カスタマイザから直接読み込むことも可能です。
+各テーマは `color-xxxx.CFG` ファイルとして提供されており、メニューから `*ppcust ca`（追加読み込み）で適用されるため、`_others` のスクリプトエンジン設定等を保持したまま切り替えられます。各ファイルには以下が含まれています。
+
+- 一行編集補完リスト（`ppxccx64.dll`）用の配色（`_others:ListColors` / `ListCommentColor`）
+- 一行編集の構文ハイライト配色（`C_csyh`、ダーク系／ライト系それぞれに合わせた色設定）
+- `X_uxt`（ダーク系：`0,2,4,30000`／ライト系：`-3,2,4,30000`、第 3 項目 `4` は Scintilla）
 
 以下の位置に配置します。
 
